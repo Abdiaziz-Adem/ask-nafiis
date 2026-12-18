@@ -27,9 +27,15 @@ export type RoomRow = { name: string; booking_code: string | null; base_price: n
 export type MenuRow = { name: string; category: string; price: number | string };
 const dollars = (value: number | string) => new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 2 }).format(Number(value));
 
+const terms = (value: string) => value.normalize("NFKC").toLowerCase().match(/[\p{L}\p{N}]+/gu)?.join(" ") || "";
+function mentions(text: string, label: string) {
+  const value = terms(label);
+  return value !== "" && ` ${text} `.includes(` ${value} `);
+}
+
 export function roomAnswer(rows: RoomRow[], question: string) {
-  const text = question.toLowerCase();
-  const specific = rows.filter(row => (row.booking_code && new RegExp(`\\b${row.booking_code}\\b`).test(text)) || text.includes(row.name.toLowerCase()));
+  const text = terms(question);
+  const specific = rows.filter(row => (row.booking_code && mentions(text, row.booking_code)) || mentions(text, row.name));
   const selected = specific.length ? specific : rows;
   if (!selected.length) return "There are no active room types listed right now. Please contact reception.";
   return `Current listed base rates:\n${selected.map(row => `${row.name}: ${dollars(row.base_price)} per night, up to ${row.capacity} guests.`).join("\n")}\n\nUse Book a room to check dates and the final booking total. These rates do not confirm availability.`;
@@ -37,9 +43,9 @@ export function roomAnswer(rows: RoomRow[], question: string) {
 
 export function menuAnswer(rows: MenuRow[], question: string) {
   if (!rows.length) return "There are no available menu items listed right now. Please contact reception.";
-  const text = question.toLowerCase();
-  const specific = rows.filter(row => text.includes(row.name.toLowerCase()));
-  const category = rows.filter(row => text.includes(row.category.toLowerCase()));
+  const text = terms(question);
+  const specific = rows.filter(row => mentions(text, row.name));
+  const category = rows.filter(row => mentions(text, row.category));
   const selected = (specific.length ? specific : category.length ? category : rows).slice(0, 20);
   return `Currently listed menu items:\n${selected.map(row => `${row.name}: ${dollars(row.price)}`).join("\n")}\n\nSee Dining for the full menu. Please confirm allergens and dietary requirements with restaurant staff.`;
 }
