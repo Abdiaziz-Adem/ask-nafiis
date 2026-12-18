@@ -12,7 +12,14 @@ export function classifyQuestion(message: string): QuickIntent | null {
   if (/\b(wi[ -]?fi|internet|amenities|air conditioning|housekeeping|room service|airport pickup)\b/.test(text)) return "amenities";
   if (/\b(menu|food|restaurant|breakfast|lunch|dinner|coffee|tea|shaah|canjeero|bariis|suqaar|baasto|juice|fish)\b/.test(text)) return "menu";
   if (/\b(rooms?|suites?|nightly|rates?|prices?|cost|capacity|guests?|ocean|garden|family)\b/.test(text)) return "rooms";
-  if (/^(hi|hello|hey|good morning|good evening|thanks|thank you)[!.\s]*$/.test(text)) return "greeting";
+  // Recognize common Somali questions without inventing hotel facts or confirming a booking.
+  if (/\b(bannaan|banaan|diyaar)\b/.test(text) && /\b(qol|qolal|qolka)\b/.test(text)) return "availability";
+  if (/\b(halkee|xaggee|xagee|cinwaan|goobta)\b/.test(text) && /\b(hoteelka|hotel|nafiis|cinwaan|goobta)\b/.test(text)) return "location";
+  if (/\b(taleefan|telefoon|taleefanka|telefoonka)\b/.test(text) || /\blambarka (reception|soo dhoweynta)\b/.test(text)) return "contact";
+  if (/\b(sidee|ma)\b/.test(text) && /\b(qabsan|qabsadaa|qabsado|qabsanayaa)\b/.test(text)) return "booking";
+  if (/\b(qol|qolal|qolka|qiimaha qolalka)\b/.test(text)) return "rooms";
+  if (/\b(menu-ga|cuntada|maqaayadda|maqaayada|quraac|qado|casho)\b/.test(text)) return "menu";
+  if (/^(hi|hello|hey|good morning|good evening|thanks|thank you|salaan|asc|waad mahadsan tahay)[!.\s]*$/.test(text)) return "greeting";
   return null;
 }
 
