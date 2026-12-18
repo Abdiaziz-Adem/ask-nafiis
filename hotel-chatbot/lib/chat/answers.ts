@@ -25,7 +25,12 @@ export function classifyQuestion(message: string): QuickIntent | null {
 
 export type RoomRow = { name: string; booking_code: string | null; base_price: number | string; capacity: number };
 export type MenuRow = { name: string; category: string; price: number | string };
-const dollars = (value: number | string) => new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 2 }).format(Number(value));
+const dollars = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 2 });
+function price(value: number | string): string | null {
+  if (typeof value !== "number" && (typeof value !== "string" || !/^\d+(?:\.\d+)?$/.test(value.trim()))) return null;
+  const amount = Number(value);
+  return Number.isFinite(amount) && amount >= 0 ? dollars.format(amount) : null;
+}
 
 const terms = (value: string) => value.normalize("NFKC").toLowerCase().match(/[\p{L}\p{N}]+/gu)?.join(" ") || "";
 function mentions(text: string, label: string) {
@@ -38,7 +43,12 @@ export function roomAnswer(rows: RoomRow[], question: string) {
   const specific = rows.filter(row => (row.booking_code && mentions(text, row.booking_code)) || mentions(text, row.name));
   const selected = specific.length ? specific : rows;
   if (!selected.length) return "There are no active room types listed right now. Please contact reception.";
-  return `Current listed base rates:\n${selected.map(row => `${row.name}: ${dollars(row.base_price)} per night, up to ${row.capacity} guests.`).join("\n")}\n\nUse Book a room to check dates and the final booking total. These rates do not confirm availability.`;
+  return `Current listed base rates:\n${selected.map(row => {
+    const rate = price(row.base_price);
+    const occupancy = Number.isSafeInteger(row.capacity) && row.capacity > 0
+      ? `, up to ${row.capacity} guests` : "";
+    return `${row.name}: ${rate === null ? "rate not listed" : `${rate} per night`}${occupancy}.`;
+  }).join("\n")}\n\nUse Book a room to check dates and the final booking total. These rates do not confirm availability.`;
 }
 
 export function menuAnswer(rows: MenuRow[], question: string) {
@@ -47,5 +57,5 @@ export function menuAnswer(rows: MenuRow[], question: string) {
   const specific = rows.filter(row => mentions(text, row.name));
   const category = rows.filter(row => mentions(text, row.category));
   const selected = (specific.length ? specific : category.length ? category : rows).slice(0, 20);
-  return `Currently listed menu items:\n${selected.map(row => `${row.name}: ${dollars(row.price)}`).join("\n")}\n\nSee Dining for the full menu. Please confirm allergens and dietary requirements with restaurant staff.`;
+  return `Currently listed menu items:\n${selected.map(row => `${row.name}: ${price(row.price) ?? "price not listed"}`).join("\n")}\n\nSee Dining for the full menu. Please confirm allergens and dietary requirements with restaurant staff.`;
 }

@@ -38,3 +38,20 @@ const menu = [
 assert.doesNotMatch(answers.menuAnswer(menu, "How much is the steak?"), /Tea:/);
 assert.match(answers.menuAnswer(menu, "Show me items in Drinks."), /Tea:/);
 console.log("PASS exact room codes and whole-name menu matching");
+
+const incomplete = answers.roomAnswer([
+  { name: "Blank rate", booking_code: null, base_price: "", capacity: 0 },
+  { name: "Listed room", booking_code: null, base_price: "88.50", capacity: 2 },
+], "Room prices");
+assert.match(incomplete, /Blank rate: rate not listed\./);
+assert.match(incomplete, /Listed room: \$88\.50 per night, up to 2 guests/);
+assert.doesNotMatch(incomplete, /NaN|Infinity|up to 0/);
+const incompleteMenu = answers.menuAnswer([
+  { name: "Water", category: "Drinks", price: 0 },
+  { name: "Dinner", category: "Mains", price: "bad" },
+  { name: "Lunch", category: "Mains", price: -9 },
+], "Menu");
+assert.match(incompleteMenu, /Water: \$0\.00/);
+assert.match(incompleteMenu, /Dinner: price not listed/);
+assert.match(incompleteMenu, /Lunch: price not listed/);
+console.log("PASS incomplete room rates and menu prices do not become false quotes");
