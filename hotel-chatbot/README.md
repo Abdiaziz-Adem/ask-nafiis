@@ -26,7 +26,7 @@ Source: [hotel chatbot commit 94b6bd9](https://github.com/malikyakub/nafiis-hote
 
 4. Merge `chat-theme.css` into the host's global Tailwind v4 stylesheet after its Tailwind import, or map the named colors to your existing theme. Ensure Tailwind scans `components/ui`. This theme supplies color tokens, not the full hotel's design system.
 5. Copy `.env.example` values into your host's ignored `.env.local`. Set your Supabase public URL/key. Set `SITE_URL` and a random `HOTEL_CHAT_SESSION_SECRET` in production. Keep the webhook URL, session secret and optional Basic Auth value server-only.
-6. Replace **all** example fields in `lib/brand.ts`. Review the fixed hotel guidance in `quick-answer.ts` before presenting it to customers. The included guidance describes the original project's booking and payment review steps; adapt it to your application.
+6. Replace **all** example fields in `lib/brand.ts`. Until configured, the assistant won’t suggest the example phone, email or address. Review the fixed hotel guidance in `quick-answer.ts` before presenting it to customers. The included guidance describes the original project's booking and payment review steps; adapt it to your application.
 7. Update the `/#book` links if your booking form has a different URL. The widget is hidden on `/admin`, `/reception`, `/restaurant`, and `/components` routes by default.
 
 ## Public database contract

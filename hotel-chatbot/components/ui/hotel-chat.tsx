@@ -6,6 +6,9 @@ import { MessageCircle, Send, X, RotateCcw, LoaderCircle } from "lucide-react";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { brand } from "@/lib/brand";
+import { publicPhone } from "@/lib/chat/contact";
+
+const reception = publicPhone(brand.contact.phoneHref) || publicPhone(brand.contact.phone);
 
 type Message = { role: "user" | "assistant"; text: string };
 const welcome: Message = { role: "assistant", text: "Welcome to Nafiis. I’m your AI hotel assistant. Ask me about the hotel, how to book, or how payment review works." };
@@ -87,7 +90,7 @@ export function HotelChat() {
           {messages.length === 1 && <div className="flex flex-wrap gap-2 px-4 pb-3">{["Room prices", "Restaurant menu", "How do I book?"].map(question => <Button key={question} size="sm" variant="secondary" disabled={busy} onClick={() => void send(question)} className="text-xs">{question}</Button>)}</div>}
           <div className="flex flex-wrap gap-2 border-t border-border px-4 py-2">
             <ButtonLink href="/#book" size="sm" variant="ghost" onClick={close}>Book a room</ButtonLink>
-            <a href={`tel:${brand.contact.phoneHref}`} className="self-center rounded-full px-2 text-xs font-medium text-brand underline underline-offset-4">Call reception</a>
+            {reception && <a href={reception.href} className="self-center rounded-full px-2 text-xs font-medium text-brand underline underline-offset-4">Call reception</a>}
           </div>
           <form onSubmit={submit} className="border-t border-border p-3">
             {error && <p role="alert" className="mb-2 text-xs text-danger">{error}</p>}

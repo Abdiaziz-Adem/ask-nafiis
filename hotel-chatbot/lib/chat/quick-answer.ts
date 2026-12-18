@@ -3,6 +3,7 @@ import { createClient } from "@supabase/supabase-js";
 import { supabasePublicEnv } from "@/lib/supabase/env";
 import { brand } from "@/lib/brand";
 import { logError } from "@/lib/log";
+import { publicAddress, publicEmail, publicPhone } from "./contact";
 import { classifyQuestion, roomAnswer, menuAnswer, type RoomRow, type MenuRow } from "./answers";
 
 type Reply = { reply: string; source: "database" | "hotel-guide" };
@@ -62,10 +63,20 @@ export async function quickAnswer(question: string): Promise<Reply | null> {
       return data?.[0] || null;
     });
     if (intent === "location") {
-      if (settings?.address?.trim()) return { reply: `${settings.name || brand.name} is located at ${settings.address}. Use Contact and directions on the website for more details.`, source: "database" };
-      return guide(`${brand.name} Hotel is on ${brand.contact.street}, ${brand.contact.district}, ${brand.city}, ${brand.contact.country}.`);
+      const address = publicAddress(settings?.address);
+      if (address) return { reply: `${settings?.name || brand.name} is located at ${address}. Use Contact and directions on the website for more details.`, source: "database" };
+      const fallbackAddress = publicAddress([brand.contact.street, brand.contact.district, brand.city, brand.contact.country].join(", "));
+      if (fallbackAddress) return guide(`${brand.name} Hotel is at ${fallbackAddress}.`);
+      return guide("I don’t have a verified address to share. Check the website’s Contact page for directions.");
     }
-    return { reply: `Contact reception at ${settings?.phone?.trim() || brand.contact.phone}, or email ${settings?.email?.trim() || brand.contact.email}.`, source: settings?.phone?.trim() && settings?.email?.trim() ? "database" : "hotel-guide" };
+    const livePhone = publicPhone(settings?.phone);
+    const liveEmail = publicEmail(settings?.email);
+    const phone = livePhone || publicPhone(brand.contact.phone);
+    const email = liveEmail || publicEmail(brand.contact.email);
+    if (!phone && !email) return guide("I don’t have a verified reception number or email to share. Check the website’s Contact page.");
+    const methods = [phone && `call ${phone.label}`, email && `email ${email}`].filter(Boolean);
+    const usesGuide = Boolean((phone && !livePhone) || (email && !liveEmail));
+    return { reply: `To contact reception, ${methods.join(" or ")}.`, source: usesGuide ? "hotel-guide" : "database" };
   } catch {
     logError("chat.public-data", new Error("Public hotel information unavailable."));
     // Never invent a price, use stale data, or wait for slow inference on a failed lookup.
